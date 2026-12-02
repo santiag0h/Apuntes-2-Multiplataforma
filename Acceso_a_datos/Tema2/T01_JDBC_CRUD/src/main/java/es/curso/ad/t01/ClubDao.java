@@ -83,11 +83,20 @@ public class ClubDao {
                 filas.getString("ciudad"),
                 filas.getBigDecimal("presupuesto"));
     }
-    private Club ListarPorCiudad(ResultSet filas) throws SQLException {
-        return new Club(
-                filas.getInt("id"),
-                filas.getString("nombre"),
-                filas.getString("ciudad"),
-                filas.getBigDecimal("presupuesto"));
-    }
+    public List<Club> listarPorCiudad(String ciudad) throws SQLException {
+        String sql = "SELECT id, nombre, ciudad, presupuesto FROM club WHERE ciudad = ? ORDER BY nombre";
+        List<Club> clubes = new ArrayList<>();
+        try (Connection conexion = Conexion.abrir();
+             PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+                sentencia.setString(1, ciudad);
+                try (ResultSet filas = sentencia.executeQuery()) {
+                while (filas.next()) {
+                    clubes.add(leerClub(filas));
+                }
+            }
+                
+            }
+            return clubes;
+
+        }
 }

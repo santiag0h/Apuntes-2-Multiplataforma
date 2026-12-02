@@ -22,6 +22,7 @@ public class Main {
             System.out.println("¿Sigue existiendo? " + dao.buscar(id).isPresent());
         } catch (SQLException e) {
             System.err.println("Error de base de datos: " + e.getMessage());
+            
         }
     }
 }
