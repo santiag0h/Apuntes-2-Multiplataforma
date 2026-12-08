@@ -8,15 +8,15 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional; 
+import java.util.Optional;
 
 public class ClubDao {
     public int insertar(String nombre, String ciudad,
-                        BigDecimal presupuesto) throws SQLException {
+            BigDecimal presupuesto) throws SQLException {
         String sql = "INSERT INTO club(nombre, ciudad, presupuesto) VALUES (?, ?, ?)";
         try (Connection conexion = Conexion.abrir();
-             PreparedStatement sentencia = conexion.prepareStatement(
-                     sql, Statement.RETURN_GENERATED_KEYS)) {
+                PreparedStatement sentencia = conexion.prepareStatement(
+                        sql, Statement.RETURN_GENERATED_KEYS)) {
             sentencia.setString(1, nombre);
             sentencia.setString(2, ciudad);
             sentencia.setBigDecimal(3, presupuesto);
@@ -34,8 +34,8 @@ public class ClubDao {
         String sql = "SELECT id, nombre, ciudad, presupuesto FROM club ORDER BY id";
         List<Club> clubes = new ArrayList<>();
         try (Connection conexion = Conexion.abrir();
-             PreparedStatement sentencia = conexion.prepareStatement(sql);
-             ResultSet filas = sentencia.executeQuery()) {
+                PreparedStatement sentencia = conexion.prepareStatement(sql);
+                ResultSet filas = sentencia.executeQuery()) {
             while (filas.next()) {
                 clubes.add(leerClub(filas));
             }
@@ -46,7 +46,7 @@ public class ClubDao {
     public Optional<Club> buscar(int id) throws SQLException {
         String sql = "SELECT id, nombre, ciudad, presupuesto FROM club WHERE id = ?";
         try (Connection conexion = Conexion.abrir();
-             PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+                PreparedStatement sentencia = conexion.prepareStatement(sql)) {
             sentencia.setInt(1, id);
             try (ResultSet filas = sentencia.executeQuery()) {
                 if (filas.next()) {
@@ -60,7 +60,7 @@ public class ClubDao {
     public boolean cambiarCiudad(int id, String ciudad) throws SQLException {
         String sql = "UPDATE club SET ciudad = ? WHERE id = ?";
         try (Connection conexion = Conexion.abrir();
-             PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+                PreparedStatement sentencia = conexion.prepareStatement(sql)) {
             sentencia.setString(1, ciudad);
             sentencia.setInt(2, id);
             return sentencia.executeUpdate() == 1;
@@ -70,7 +70,7 @@ public class ClubDao {
     public boolean borrar(int id) throws SQLException {
         String sql = "DELETE FROM club WHERE id = ?";
         try (Connection conexion = Conexion.abrir();
-             PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+                PreparedStatement sentencia = conexion.prepareStatement(sql)) {
             sentencia.setInt(1, id);
             return sentencia.executeUpdate() == 1;
         }
@@ -83,21 +83,66 @@ public class ClubDao {
                 filas.getString("ciudad"),
                 filas.getBigDecimal("presupuesto"));
     }
+
     public List<Club> listarPorCiudad(String ciudad) throws SQLException {
         String sql = "SELECT id, nombre, ciudad, presupuesto FROM club WHERE ciudad = ? ORDER BY nombre";
         List<Club> clubes = new ArrayList<>();
         try (Connection conexion = Conexion.abrir();
-             PreparedStatement sentencia = conexion.prepareStatement(sql)) {
-                sentencia.setString(1, ciudad);
-                try (ResultSet filas = sentencia.executeQuery()) {
+                PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+            sentencia.setString(1, ciudad);
+            try (ResultSet filas = sentencia.executeQuery()) {
                 while (filas.next()) {
                     clubes.add(leerClub(filas));
                 }
             }
-                
-            }
-            return clubes;
 
         }
-    
+        return clubes;
+
+    }
+
+    public List<ResumenClub> listaResumenClubs() throws SQLException {
+        String sql = "SELECT c.id,c.nombre, COUNT(j.id) AS total " +
+                "FROM club c LEFT JOIN jugador j ON j.club_id=c.id " +
+                "GROUP BY c.id,c.nombre ORDER BY c.nombre";
+        List<ResumenClub> resumenes = new ArrayList<>();
+        try (Connection conexion = Conexion.abrir();
+                PreparedStatement sentencia = conexion.prepareStatement(sql);
+                ResultSet filas = sentencia.executeQuery()) {
+            while (filas.next()) {
+                resumenes.add(new ResumenClub(
+                        filas.getInt("id"),
+                        filas.getString("nombre"),
+                        filas.getLong("total")));
+            }
+        }
+        return resumenes;
+    }
+
+    public boolean borrarClubVacio(int id) throws SQLException {
+        String sql = " Delete From club Where id=? " +
+                " AND NOT EXISTS (SELECT 1 FROM jugador WHERE club_id=?) " +
+                " AND NOT EXISTS (SELECT 1 FROM movimiento " +
+                " WHERE club_origen_id=? OR club_destino_id=?) ";
+        try (Connection conexion = Conexion.abrir();
+                PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+            sentencia.setInt(1, id);
+            sentencia.setInt(2, id);
+            sentencia.setInt(3, id);
+            sentencia.setInt(4, id);
+            return sentencia.executeUpdate() == 1;
+        }
+    }
+    public boolean aumentarPresupuesto(int id ,BigDecimal cantidad)throws SQLException{
+        if(cantidad==null||cantidad.signum()<=0){
+            throw new IllegalArgumentException("La cantidad debe ser positiva");
+        }
+        String sql = "UPDATE club SET presupuesto = presupuesto + ? WHERE id = ?";
+        try (Connection conexion = Conexion.abrir();
+            PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+            sentencia.setBigDecimal(1, cantidad);
+            sentencia.setInt(2, id);
+            return sentencia.executeUpdate() == 1;
+        }
+    }
 }
