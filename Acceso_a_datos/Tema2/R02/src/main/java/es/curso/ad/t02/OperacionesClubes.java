@@ -10,7 +10,7 @@ import java.sql.Types;
 
 public class OperacionesClubes {
     public void transferir(int origenId, int destinoId,
-                           BigDecimal importe) throws SQLException {
+            BigDecimal importe) throws SQLException {
         if (origenId == destinoId || importe == null ||
                 importe.signum() <= 0) {
             throw new IllegalArgumentException("Transferencia no válida");
@@ -61,8 +61,8 @@ public class OperacionesClubes {
 
     public int contarJugadores(int clubId) throws SQLException {
         try (Connection conexion = Conexion.abrir();
-             CallableStatement sentencia = conexion.prepareCall(
-                     "{call contar_jugadores(?, ?)}")) {
+                CallableStatement sentencia = conexion.prepareCall(
+                        "{call contar_jugadores(?, ?)}")) {
             sentencia.setInt(1, clubId);
             sentencia.registerOutParameter(2, Types.INTEGER);
             sentencia.execute();
@@ -72,11 +72,12 @@ public class OperacionesClubes {
 
     public BigDecimal obtenerPresupuesto(int clubId) throws SQLException {
         try (Connection conexion = Conexion.abrir();
-             PreparedStatement sentencia = conexion.prepareStatement(
-                     "SELECT presupuesto FROM club WHERE id = ?")) {
+                PreparedStatement sentencia = conexion.prepareStatement(
+                        "SELECT presupuesto FROM club WHERE id = ?")) {
             sentencia.setInt(1, clubId);
             try (ResultSet filas = sentencia.executeQuery()) {
-                if (filas.next()) return filas.getBigDecimal(1);
+                if (filas.next())
+                    return filas.getBigDecimal(1);
                 throw new SQLException("No existe el club " + clubId);
             }
         }

@@ -1,0 +1,1 @@
+cd ..\componente; mvn clean install; cd ..\consumidor; mvn clean compile exec:java
